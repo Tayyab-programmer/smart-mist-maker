@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mist Maker Sign Up</title>
+  <style>
+    body {
+      margin: 0;
+      background: #050505;
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    h2 {
+      color: #00e5ff;
+      text-shadow: 0 0 15px rgba(0, 229, 255, .6);
+      margin-bottom: 20px;
+    }
+
+    .card {
+      z-index: 10;
+      background: rgba(255, 255, 255, .06);
+      backdrop-filter: blur(12px);
+      border-radius: 22px;
+      padding: 35px;
+      width: 90%;
+      max-width: 380px;
+      border: 1px solid rgba(255, 255, 255, .1);
+      text-align: center;
+    }
+
+    .input {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: none;
+      outline: none;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, .1);
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .input::placeholder {
+      color: #ccc;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: linear-gradient(45deg, #00ff87, #60efff);
+      color: #000;
+      transition: .4s;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+    }
+
+    .btn {
+      position: relative;
+      transition: .3s ease;
+    }
+
+    .note {
+      margin-top: 15px;
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    
+    .google-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      background: #fff;
+      color: #000;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: .3s;
+    }
+
+    .google-btn:hover {
+      transform: scale(1.02);
+      box-shadow: 0 0 10px rgba(255, 255, 255, .2);
+    }
+
+    .google-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    p {
+      font-family: 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+      color: #aaa;
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="fog"></canvas>
+
+  <div class="card">
+    <h2>SIGN UP</h2>
+
+    <input class="input" type="email" id="email" placeholder="Email">
+    <input class="input" type="password" id="pass" placeholder="Password">
+
+    <button class="btn" onclick="signup()">Create Account</button>
+    <p>OR <br></p>
+    
+    <button id="googleBtn" class="google-btn" onclick="googleSignIn()">
+      <span class="google-icon">
+        <svg width="18" height="18" viewBox="0 0 18 18">
+          <path fill="#4285F4"
+            d="M17.64 9.2c0-.63-.06-1.25-.17-1.84H9v3.48h4.84c-.21 1.14-.83 2.1-1.77 2.75v2.28h2.86c1.68-1.55 2.65-3.84 2.65-6.67z" />
+          <path fill="#34A853"
+            d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.86-2.28c-.79.53-1.8.85-3.1.85-2.38 0-4.4-1.6-5.12-3.75H1.05v2.36C2.5 15.98 5.5 18 9 18z" />
+          <path fill="#FBBC05"
+            d="M3.88 10.64c-.18-.53-.28-1.1-.28-1.64s.1-1.11.28-1.64V4.99H1.05C.38 6.25 0 7.58 0 9s.38 2.75 1.05 4.01l2.83-2.37z" />
+          <path fill="#EA4335"
+            d="M9 3.6c1.32 0 2.5.45 3.43 1.34l2.58-2.58C13.47.8 11.43 0 9 0 5.5 0 2.5 2.02 1.05 4.99l2.83 2.36C4.6 5.2 6.62 3.6 9 3.6z" />
+        </svg>
+      </span>
+      Sign in with Google
+    </button>
+
+    <div class="note">
+      Already have an account? <a href="index.html" style="color:#00e5ff; text-decoration:none;">Login</a>
+    </div>
+  </div>
+
+
+  <script>
+    const canvas = document.getElementById("fog");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.onresize = resize;
+    resize();
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + 50;
+        this.size = Math.random() * 60 + 40;
+        this.opacity = Math.random() * 0.4 + 0.1;
+        this.speedY = Math.random() * 0.8 + 0.3;
+        this.speedX = (Math.random() - 0.5);
+      }
+      update() {
+        this.y -= this.speedY;
+        this.x += this.speedX;
+        if (this.opacity > 0.01) this.opacity -= 0.002;
+        this.size += 0.2;
+      }
+      draw() {
+        ctx.fillStyle = `rgba(200,220,255,${this.opacity})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < 1; i++) particles.push(new Particle());
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].opacity <= 0.01) {
+          particles.splice(i, 1);
+          i--;
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+    import { firebaseConfig } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    
+    window.signup = async () => {
+      const email = document.getElementById("email").value.trim();
+      const pass = document.getElementById("pass").value.trim();
+
+      try {
+        await createUserWithEmailAndPassword(auth, email, pass);
+        window.location.href = "login.html";  
+      } catch (e) {
+        alert(e.code);
+      }
+    };
+
+   
+    window.googleSignIn = async () => {
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        window.location.href = "login.html";  
+      } catch (e) {
+        alert(e.code);
+      }
+    };
+    const emailInput = document.getElementById("email");
+    const passInput = document.getElementById("pass");
+    const cpassInput = document.getElementById("cpass");
+    const btn = document.querySelector(".btn");
+    const card = document.querySelector(".card");
+
+    btn.addEventListener("mouseenter", () => {
+
+      if (
+        emailInput.value === "" ||
+        passInput.value === "" ||
+        cpassInput.value === "" ||
+        passInput.value !== cpassInput.value
+      ) {
+
+        const cardRect = card.getBoundingClientRect();
+        const btnRect = btn.getBoundingClientRect();
+
+        const maxX = cardRect.width - btnRect.width - 20;
+        const maxY = cardRect.height - btnRect.height - 20;
+
+        const x = Math.random() * maxX - maxX / 2;
+        const y = Math.random() * maxY - maxY / 2;
+
+        btn.style.transform = `translate(${x}px, ${y}px)`;
+      }
+    });
+    emailInput.addEventListener("input", check);
+    passInput.addEventListener("input", check);
+    cpassInput.addEventListener("input", check);
+
+    function check() {
+      if (
+        emailInput.value &&
+        passInput.value &&
+        cpassInput.value &&
+        passInput.value === cpassInput.value
+      ) {
+        btn.style.transform = "translate(0,0)";
+      }
+    }
+
+  </script>
+
+</body>
+
+</html>

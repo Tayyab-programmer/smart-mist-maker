@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mist Maker Login</title>
+  <style>
+    body {
+      margin: 0;
+      background: #050505;
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    h2 {
+      color: #00e5ff;
+      text-shadow: 0 0 15px rgba(0, 229, 255, .6);
+      margin-bottom: 20px;
+    }
+
+    .card {
+      z-index: 10;
+      background: rgba(255, 255, 255, .06);
+      backdrop-filter: blur(12px);
+      border-radius: 22px;
+      padding: 35px;
+      width: 90%;
+      max-width: 380px;
+      border: 1px solid rgba(255, 255, 255, .1);
+      text-align: center;
+    }
+
+    .input {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: none;
+      outline: none;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, .1);
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .input::placeholder {
+      color: #ccc;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: linear-gradient(45deg, #00ff87, #60efff);
+      color: #000;
+      transition: .4s;
+      cursor: pointer;
+    }
+
+    .btn {
+      position: relative;
+      transition: .3s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+    }
+
+    .note {
+      margin-top: 15px;
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="fog"></canvas>
+
+  <div class="card">
+    <h2>LOGIN</h2>
+
+    <input class="input" type="email" id="email" placeholder="Email">
+    <input class="input" type="password" id="pass" placeholder="Password">
+
+    <button class="btn" onclick="login()">Sign In</button>
+
+
+    <div class="note">
+      Smart Mist Maker System
+      <br><br>
+      New here? <a href="signup.html" style="color:#00e5ff; text-decoration:none;">Sign Up</a>
+    </div>
+
+
+  </div>
+
+
+  <script>
+    const canvas = document.getElementById("fog");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.onresize = resize;
+    resize();
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + 50;
+        this.size = Math.random() * 60 + 40;
+        this.opacity = Math.random() * 0.4 + 0.1;
+        this.speedY = Math.random() * 0.8 + 0.3;
+        this.speedX = (Math.random() - 0.5);
+      }
+      update() {
+        this.y -= this.speedY;
+        this.x += this.speedX;
+        if (this.opacity > 0.01) this.opacity -= 0.002;
+        this.size += 0.2;
+      }
+      draw() {
+        ctx.fillStyle = `rgba(200,220,255,${this.opacity})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < 1; i++) particles.push(new Particle());
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].opacity <= 0.01) {
+          particles.splice(i, 1);
+          i--;
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+    import { firebaseConfig } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    window.login = async () => {
+      const email = document.getElementById("email").value.trim();
+      const pass = document.getElementById("pass").value.trim();
+
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        window.location.href = "login.html";
+      } catch (e) {
+        alert(e.code);   
+      }
+    };
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+       
+        window.location.href = "login.html";
+      }
+    });
+    const emailInput = document.getElementById("email");
+    const passInput = document.getElementById("pass");
+    const btn = document.querySelector(".btn");
+
+    btn.addEventListener("mouseenter", () => {
+      if (emailInput.value === "" || passInput.value === "") {
+
+        const card = document.querySelector(".card");
+        const cardRect = card.getBoundingClientRect();
+        const btnRect = btn.getBoundingClientRect();
+
+        
+        const maxX = cardRect.width - btnRect.width - 20;
+        const maxY = cardRect.height - btnRect.height - 20;
+
+        const x = Math.random() * maxX - maxX / 2;
+        const y = Math.random() * maxY - maxY / 2;
+
+        btn.style.transform = `translate(${x}px, ${y}px)`;
+      }
+    });
+
+
+  </script>
+
+</body>
+
+</html>

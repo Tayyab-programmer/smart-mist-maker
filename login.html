@@ -1,0 +1,307 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mist Maker Pro</title>
+
+<style>
+body{
+  margin:0;
+  background:#050505;
+  font-family:'Segoe UI',sans-serif;
+  color:#fff;
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+
+h2{
+  color:#00e5ff;
+  text-shadow:0 0 15px rgba(0,229,255,.6);
+  margin-bottom:15px;
+}
+
+.card{
+  z-index:10;
+  background:rgba(255,255,255,.06);
+  backdrop-filter:blur(12px);
+  border-radius:22px;
+  padding:30px;
+  width:90%;
+  max-width:420px;
+  border:1px solid rgba(255,255,255,.1);
+  text-align:center;
+}
+
+.status{
+  margin-bottom:15px;
+  font-size:1.1em;
+}
+.status span{color:#00e5ff;font-weight:bold;}
+
+.btn{
+  padding:14px 26px;
+  margin:8px;
+  border:none;
+  border-radius:30px;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+  text-transform:uppercase;
+  transition:.4s;
+}
+
+.on{
+  background:linear-gradient(45deg,#00ff87,#60efff);
+  color:#000;
+}
+
+.off{
+  background:linear-gradient(45deg,#ff416c,#ff4b2b);
+  color:#fff;
+}
+
+.auto{
+  background:rgba(255,255,255,.12);
+  color:#fff;
+  border:1px solid #fff;
+}
+
+.auto.active{
+  background:#fff;
+  color:#000;
+}
+
+.btn:disabled{
+  opacity:.3;
+  cursor:not-allowed;
+}
+
+canvas{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.topbar{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:60px;
+  background:rgba(0,0,0,.6);
+  backdrop-filter:blur(10px);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 25px;
+  z-index:20;
+}
+
+.logo{
+  font-weight:bold;
+  color:#00e5ff;
+  letter-spacing:1px;
+}
+
+.topbar nav a{
+  margin-right:20px;
+  color:#ccc;
+  text-decoration:none;
+  font-size:14px;
+}
+
+.logout{
+  padding:8px 16px;
+  border:none;
+  border-radius:20px;
+  background:#ff4b2b;
+  color:#fff;
+  cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+  <header class="topbar">
+  <div class="logo">SMART MIST MAKER</div>
+  <nav>
+    <a href="#">About</a>
+    <a href="#">Contact</a>
+    <button onclick="logout()" class="logout">Logout</button>
+  </nav>
+</header>
+
+
+<canvas id="fog"></canvas>
+
+<div class="card">
+  <h2>MIST MAKER</h2>
+
+  <div class="status">
+    Mode: <span id="modeText">AUTO</span><br>
+    Status: <span id="statusText">OFF</span>
+  </div>
+
+  <button class="btn auto active" id="autoBtn" onclick="toggleAuto()">AUTO MODE</button><br>
+    
+  <button class="btn on" id="onBtn" onclick="mistOn()" disabled>START</button>
+  <button class="btn off" id="offBtn" onclick="mistOff()" disabled>STOP</button>
+  
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const database = getDatabase(app);
+const auth = getAuth(app);
+
+const statusText = document.getElementById("statusText");
+const modeText = document.getElementById("modeText");
+const autoBtn = document.getElementById("autoBtn");
+const onBtn = document.getElementById("onBtn");
+const offBtn = document.getElementById("offBtn");
+
+let mistActive = false;
+let autoMode = true;
+
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    window.location.href = "index.html";
+  }
+});
+
+
+onValue(ref(database, "mistState"), (snapshot) => {
+  mistActive = snapshot.val();
+  statusText.innerText = mistActive ? "ON" : "OFF";
+});
+
+onValue(ref(database, "autoMode"), (snapshot) => {
+  autoMode = snapshot.val();
+  modeText.innerText = autoMode ? "AUTO" : "MANUAL";
+
+  if (autoMode) {
+    autoBtn.classList.add("active");
+    onBtn.disabled = true;
+    offBtn.disabled = true;
+  } else {
+    autoBtn.classList.remove("active");
+    onBtn.disabled = false;
+    offBtn.disabled = false;
+  }
+});
+
+
+function setMist(state) {
+  set(ref(database, "mistState"), state);
+}
+
+function setAuto(state) {
+  set(ref(database, "autoMode"), state);
+}
+
+window.toggleAuto = () => {
+  setAuto(!autoMode);
+};
+
+window.mistOn = () => {
+  setMist(true);
+};
+
+window.mistOff = () => {
+  setMist(false);
+};
+
+window.logout = async () => {
+  await signOut(auth);
+  window.location.href = "index.html";
+};
+
+const canvas = document.getElementById("fog");
+const ctx = canvas.getContext("2d");
+let particles = [];
+
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.onresize = resize;
+resize();
+
+class Particle{
+  constructor(){
+    this.x = Math.random()*canvas.width;
+    this.y = canvas.height+50;
+    this.size = Math.random()*60+40;
+    this.opacity = Math.random()*0.4+0.1;
+    this.speedY = Math.random()*0.8+0.3;
+    this.speedX = (Math.random()-0.5);
+  }
+  update(){
+    this.y -= this.speedY;
+    this.x += this.speedX;
+    if(this.opacity>0.01) this.opacity -= 0.002;
+    this.size += 0.2;
+  }
+  draw(){
+    ctx.fillStyle=`rgba(200,220,255,${this.opacity})`;
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ 
+  if(mistActive){
+    for(let i=0;i<2;i++) particles.push(new Particle());
+  }
+
+  for(let i=0;i<particles.length;i++){
+    particles[i].update();
+    particles[i].draw();
+    if(particles[i].opacity<=0.01){
+      particles.splice(i,1);
+      i--;
+    }
+  }
+  requestAnimationFrame(animate);
+}
+animate();
+
+
+
+
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
